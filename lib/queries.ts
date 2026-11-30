@@ -268,7 +268,10 @@ export async function getAllPlayers(tournamentId: string): Promise<(Player & { t
 }
 
 // No limit by default: the scorers ranking must list every player with goals.
-export async function getTopScorers(tournamentId: string, limit?: number): Promise<Player[]> {
+export async function getTopScorers(
+  tournamentId: string,
+  limit?: number
+): Promise<(Player & { team?: Team })[]> {
   try {
     const supabase = createPublicClient();
     const data = await playersOfTournament(supabase, tournamentId);

@@ -2,27 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Plus, Trash2, Pencil, Upload, X, Move } from "lucide-react";
+import Link from "next/link";
+import { Plus, Trash2, Pencil, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadToBranding } from "@/lib/upload";
 import AdminError from "@/components/AdminError";
 import { useAdminTournament } from "@/components/admin/AdminTournament";
 import type { Team, Venue } from "@/lib/supabase/types";
 
+const inputClass =
+  "w-full rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary";
+
+// Teams list + "new team" form. Editing a team (its data AND its players)
+// happens on its own page: /admin/teams/<id>.
 export default function AdminTeamsPage() {
   const supabase = createClient();
   const [teams, setTeams] = useState<(Team & { venue?: Venue })[]>([]);
+  const [playerCounts, setPlayerCounts] = useState<Record<string, number>>({});
   const [venues, setVenues] = useState<Venue[]>([]);
   const [name, setName] = useState("");
   const [coachName, setCoachName] = useState("");
   const [venueId, setVenueId] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoScale, setLogoScale] = useState(100);
-  const [logoX, setLogoX] = useState(50);
-  const [logoY, setLogoY] = useState(50);
   const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingLogoUrl, setEditingLogoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { current } = useAdminTournament();
@@ -37,8 +39,22 @@ export default function AdminTeamsPage() {
     if (teamsError || venuesError) {
       setError(`Impossibile caricare i dati: ${(teamsError ?? venuesError)!.message}`);
     }
-    setTeams((t as any) ?? []);
+    const teamList = (t as any[]) ?? [];
+    setTeams(teamList);
     setVenues(v ?? []);
+
+    // How many players each team has (shown on the cards).
+    if (teamList.length > 0) {
+      const { data: p } = await supabase
+        .from("players")
+        .select("team_id")
+        .in("team_id", teamList.map((x) => x.id));
+      const counts: Record<string, number> = {};
+      for (const row of (p as { team_id: string }[]) ?? []) counts[row.team_id] = (counts[row.team_id] ?? 0) + 1;
+      setPlayerCounts(counts);
+    } else {
+      setPlayerCounts({});
+    }
   }
 
   useEffect(() => {
@@ -46,38 +62,13 @@ export default function AdminTeamsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tournamentId]);
 
-  function startEdit(team: Team) {
-    setEditingId(team.id);
-    setName(team.name);
-    setCoachName(team.coach_name ?? "");
-    setVenueId(team.venue_id ?? "");
-    setLogoFile(null);
-    setLogoScale(team.logo_large_scale ?? 100);
-    setLogoX(team.logo_large_x ?? 50);
-    setLogoY(team.logo_large_y ?? 50);
-    setEditingLogoUrl(team.logo_url);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setName("");
-    setCoachName("");
-    setVenueId("");
-    setLogoFile(null);
-    setLogoScale(100);
-    setLogoX(50);
-    setLogoY(50);
-    setEditingLogoUrl(null);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !tournamentId) return;
     setSaving(true);
     setError(null);
 
-    let logo_url: string | null | undefined = undefined;
+    let logo_url: string | null = null;
     if (logoFile) {
       const upload = await uploadToBranding(supabase, "teams", logoFile);
       if (upload.error) {
@@ -88,38 +79,22 @@ export default function AdminTeamsPage() {
       logo_url = upload.url;
     }
 
-    let writeError: { message: string } | null = null;
-    if (editingId) {
-      const { error: updateError } = await supabase
-        .from("teams")
-        .update({
-          name: name.trim(),
-          coach_name: coachName.trim() || null,
-          venue_id: venueId || null,
-          logo_large_scale: logoScale,
-          logo_large_x: logoX,
-          logo_large_y: logoY,
-          ...(logo_url !== undefined ? { logo_url } : {}),
-        })
-        .eq("id", editingId);
-      writeError = updateError;
-    } else {
-      const { error: insertError } = await supabase.from("teams").insert({
-        tournament_id: tournamentId,
-        name: name.trim(),
-        coach_name: coachName.trim() || null,
-        venue_id: venueId || null,
-        logo_url: logo_url ?? null,
-      });
-      writeError = insertError;
-    }
-
+    const { error: insertError } = await supabase.from("teams").insert({
+      tournament_id: tournamentId,
+      name: name.trim(),
+      coach_name: coachName.trim() || null,
+      venue_id: venueId || null,
+      logo_url,
+    });
     setSaving(false);
-    if (writeError) {
-      setError(`Salvataggio non riuscito: ${writeError.message}`);
+    if (insertError) {
+      setError(`Salvataggio non riuscito: ${insertError.message}`);
       return;
     }
-    cancelEdit();
+    setName("");
+    setCoachName("");
+    setVenueId("");
+    setLogoFile(null);
     load();
   }
 
@@ -142,7 +117,6 @@ export default function AdminTeamsPage() {
       setError(`Eliminazione non riuscita: ${deleteError.message}`);
       return;
     }
-    if (editingId === id) cancelEdit();
     load();
   }
 
@@ -152,126 +126,79 @@ export default function AdminTeamsPage() {
 
       <AdminError message={error} />
 
-      <form onSubmit={handleSubmit} className="mb-6 max-w-xl space-y-2 rounded-2xl border border-line bg-surface p-4">
-        {editingId && (
-          <div className="mb-1 flex items-center justify-between text-xs text-gold">
-            <span>Modifica squadra</span>
-            <button type="button" onClick={cancelEdit} className="flex items-center gap-1 text-muted hover:text-white">
-              <X size={13} /> Annulla
-            </button>
-          </div>
-        )}
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Nome squadra"
-          className="w-full rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary"
-        />
+      <form onSubmit={handleCreate} className="mb-6 max-w-xl space-y-2 rounded-2xl border border-line bg-surface p-4">
+        <p className="mb-1 text-xs text-gold">Nuova squadra</p>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome squadra" className={inputClass} />
         <input
           value={coachName}
           onChange={(e) => setCoachName(e.target.value)}
           placeholder="Allenatore (opzionale)"
-          className="w-full rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary"
+          className={inputClass}
         />
-        <select
-          value={venueId}
-          onChange={(e) => setVenueId(e.target.value)}
-          className="w-full rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary"
-        >
+        <select value={venueId} onChange={(e) => setVenueId(e.target.value)} className={inputClass}>
           <option value="">Piscina di riferimento (opzionale)</option>
           {venues.map((v) => (
-            <option key={v.id} value={v.id}>{v.name}</option>
+            <option key={v.id} value={v.id}>
+              {v.name}
+            </option>
           ))}
         </select>
         <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-muted">
           <Upload size={14} />
-          {logoFile ? logoFile.name : editingId ? "Sostituisci logo (opzionale)" : "Carica logo (opzionale)"}
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
-          />
+          {logoFile ? logoFile.name : "Carica logo (opzionale)"}
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} />
         </label>
-
-        {editingId && editingLogoUrl && (
-          <div className="rounded-xl border border-line bg-surface-raised p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted">
-              <Move size={12} /> Logo grande — scheda giocatore
-            </p>
-
-            <div className="relative mb-3 h-28 w-full overflow-hidden rounded-lg bg-ink">
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundImage: `url(${editingLogoUrl})`,
-                  backgroundRepeat: "no-repeat",
-                  backgroundSize: `${logoScale}%`,
-                  backgroundPosition: `${logoX}% ${logoY}%`,
-                  opacity: 0.18,
-                }}
-              />
-            </div>
-
-            <label className="mb-1 flex justify-between text-[11px] text-muted">
-              <span>Dimensione</span><span>{logoScale}%</span>
-            </label>
-            <input
-              type="range" min={40} max={300} value={logoScale}
-              onChange={(e) => setLogoScale(Number(e.target.value))}
-              className="mb-2 w-full"
-            />
-            <label className="mb-1 flex justify-between text-[11px] text-muted">
-              <span>Posizione orizzontale</span><span>{logoX}%</span>
-            </label>
-            <input
-              type="range" min={0} max={100} value={logoX}
-              onChange={(e) => setLogoX(Number(e.target.value))}
-              className="mb-2 w-full"
-            />
-            <label className="mb-1 flex justify-between text-[11px] text-muted">
-              <span>Posizione verticale</span><span>{logoY}%</span>
-            </label>
-            <input
-              type="range" min={0} max={100} value={logoY}
-              onChange={(e) => setLogoY(Number(e.target.value))}
-              className="w-full"
-            />
-          </div>
-        )}
-
         <button
           type="submit"
           disabled={saving}
           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          <Plus size={15} /> {saving ? "Salvataggio..." : editingId ? "Salva modifiche" : "Aggiungi squadra"}
+          <Plus size={15} /> {saving ? "Salvataggio..." : "Aggiungi squadra"}
         </button>
       </form>
 
+      <p className="mb-2 text-xs text-muted">Clicca su una squadra per modificarla e gestire i suoi giocatori.</p>
+
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-        {teams.map((t) => (
-          <div key={t.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5">
-            {t.logo_url ? (
-              <Image src={t.logo_url} alt={t.name} width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
-            ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-raised text-xs text-muted">
-                {t.name.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{t.name}</p>
-              {t.coach_name && <p className="truncate text-[11px] text-muted">All. {t.coach_name}</p>}
-              {t.venue && <p className="truncate text-[11px] text-muted">{t.venue.name}</p>}
+        {teams.map((t) => {
+          const n = playerCounts[t.id] ?? 0;
+          return (
+            <div key={t.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5">
+              <Link href={`/admin/teams/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                {t.logo_url ? (
+                  <Image src={t.logo_url} alt={t.name} width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-xs text-muted">
+                    {t.name.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{t.name}</p>
+                  <p className="truncate text-[11px] text-muted">
+                    {n} {n === 1 ? "giocatore" : "giocatori"}
+                    {t.coach_name ? ` · All. ${t.coach_name}` : ""}
+                  </p>
+                  {t.venue && <p className="truncate text-[11px] text-muted">{t.venue.name}</p>}
+                </div>
+              </Link>
+              <Link
+                href={`/admin/teams/${t.id}`}
+                aria-label={`Modifica ${t.name}`}
+                className="text-muted hover:text-gold"
+              >
+                <Pencil size={16} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleDelete(t.id)}
+                aria-label={`Elimina ${t.name}`}
+                className="text-muted hover:text-primary"
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
-            <button onClick={() => startEdit(t)} className="text-muted hover:text-gold">
-              <Pencil size={16} />
-            </button>
-            <button onClick={() => handleDelete(t.id)} className="text-muted hover:text-primary">
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
