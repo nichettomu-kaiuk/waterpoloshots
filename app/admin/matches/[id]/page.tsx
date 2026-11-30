@@ -40,9 +40,17 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
   const [venueId, setVenueId] = useState("");
   const [streamUrl, setStreamUrl] = useState("");
   const [status, setStatus] = useState<MatchStatus>("scheduled");
+  // The match status is changed ONLY by the admin, by hand: adding or
+  // removing goals/scorers never touches it, and saving the form writes it
+  // only if the admin actually picked a status (otherwise a stale value in
+  // this page could overwrite the real one).
+  const [statusTouched, setStatusTouched] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function load() {
+  // `keepForm`: refresh only the match row (score) and the goals list. Used
+  // after every goal added/removed so it never overwrites what the admin has
+  // selected in the form (status, date, pool, stream) but not saved yet.
+  async function load({ keepForm = false }: { keepForm?: boolean } = {}) {
     const [{ data: m }, { data: g, error: goalsReadError }] = await Promise.all([
       supabase
         .from("matches")
@@ -64,7 +72,9 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
       );
     }
 
-    if (m) {
+    if (m && keepForm) {
+      setMatch(m as any);
+    } else if (m) {
       setMatch(m as any);
       setDateTime(toLocalInputValue((m as any).date_time));
       setVenueId((m as any).venue_id ?? "");
@@ -144,7 +154,7 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
     }
 
     await syncScoreFromGoals();
-    await load();
+    await load({ keepForm: true });
     setBusy(false);
   }
 
@@ -163,7 +173,7 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
     }
 
     await syncScoreFromGoals();
-    await load();
+    await load({ keepForm: true });
     setBusy(false);
   }
 
@@ -178,7 +188,8 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
     await removeGoal(target);
   }
 
-  // Saves date/venue/stream/status, then returns to the match list.
+  // Saves date/venue/stream (and the status, only if the admin changed it),
+  // then returns to the match list.
   async function saveMatch() {
     if (!match) return;
     setSaving(true);
@@ -189,7 +200,7 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
         date_time: dateTime ? new Date(dateTime).toISOString() : null,
         venue_id: venueId || null,
         stream_url: streamUrl.trim() || null,
-        status,
+        ...(statusTouched ? { status } : {}),
       })
       .eq("id", match.id);
     setSaving(false);
@@ -272,7 +283,10 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
           {(["scheduled", "live", "completed"] as MatchStatus[]).map((s) => (
             <button
               key={s}
-              onClick={() => setStatus(s)}
+              onClick={() => {
+                setStatus(s);
+                setStatusTouched(true);
+              }}
               className={clsx(
                 "flex-1 rounded-full border px-2 py-1.5 text-[11px] font-medium",
                 status === s ? "border-primary bg-primary/15 text-primary" : "border-line text-muted"
