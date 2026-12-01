@@ -82,8 +82,8 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
       setStatus((m as any).status);
 
       const [{ data: hp }, { data: ap }] = await Promise.all([
-        supabase.from("players").select("*").eq("team_id", (m as any).home_team_id).order("cap_number"),
-        supabase.from("players").select("*").eq("team_id", (m as any).away_team_id).order("cap_number"),
+        supabase.from("players").select("*").eq("team_id", (m as any).home_team_id).order("cap_number").order("last_name"),
+        supabase.from("players").select("*").eq("team_id", (m as any).away_team_id).order("cap_number").order("last_name"),
       ]);
       setHomeRoster(hp ?? []);
       setAwayRoster(ap ?? []);
@@ -348,7 +348,7 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
             </div>
             {homeRoster.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-lg border border-line px-2 py-1.5 text-xs">
-                <span>{p.last_name} #{p.cap_number}</span>
+                <span>{p.last_name}{p.cap_number !== null ? ` #${p.cap_number}` : ""}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-gold">
                     {goals.filter((g) => g.player_id === p.id).length}
@@ -403,7 +403,7 @@ export default function AdminMatchEditPage({ params }: { params: { id: string } 
             </div>
             {awayRoster.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-lg border border-line px-2 py-1.5 text-xs">
-                <span>{p.last_name} #{p.cap_number}</span>
+                <span>{p.last_name}{p.cap_number !== null ? ` #${p.cap_number}` : ""}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-gold">
                     {goals.filter((g) => g.player_id === p.id).length}

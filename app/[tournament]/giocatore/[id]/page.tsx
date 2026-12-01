@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { optimizedImageUrl } from "@/lib/image-url";
+import { capLabel } from "@/lib/players";
 import { getPlayer, getTournamentBySlug, getTeamWithRoster, getLiveMatches } from "@/lib/queries";
 import Hero from "@/components/Hero";
 import ShareButton from "@/components/ShareButton";
@@ -108,7 +109,7 @@ export default async function GiocatorePage({ params }: { params: { tournament: 
               <div className="border-b border-line pb-2 sm:pb-3">
                 <p className="text-[10px] uppercase tracking-widest text-muted sm:text-xs">Numero</p>
                 <p className="player-cap-number font-display text-3xl font-bold text-gold sm:text-5xl lg:text-6xl">
-                  {player.cap_number}
+                  {capLabel(player.cap_number)}
                 </p>
                 {player.position && (
                   <p className="mt-1 text-[10px] font-medium uppercase tracking-widest text-muted sm:text-xs">

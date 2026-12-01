@@ -6,6 +6,7 @@ import { Plus, Trash2, Pencil, Upload, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchGoalCounts, withGoalCounts } from "@/lib/goals";
 import { uploadToBranding } from "@/lib/upload";
+import { capLabel } from "@/lib/players";
 import AdminError from "@/components/AdminError";
 import { useAdminTournament } from "@/components/admin/AdminTournament";
 import type { Player, PlayerRole, Team } from "@/lib/supabase/types";
@@ -63,7 +64,7 @@ export default function AdminPlayersPage() {
       team_id: player.team_id,
       first_name: player.first_name,
       last_name: player.last_name,
-      cap_number: String(player.cap_number),
+      cap_number: player.cap_number === null ? "" : String(player.cap_number),
       position: (player.position ?? "") as PlayerRole | "",
     });
     setPhotoFile(null);
@@ -78,7 +79,16 @@ export default function AdminPlayersPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.team_id || !form.first_name || !form.last_name || !form.cap_number) return;
+    if (!form.team_id || !form.first_name.trim() || !form.last_name.trim()) return;
+    // The cap number is optional, and several players may share the same one.
+    let capNumber: number | null = null;
+    if (form.cap_number.trim() !== "") {
+      capNumber = Number(form.cap_number);
+      if (!Number.isInteger(capNumber) || capNumber < 0) {
+        setError("Il numero di calottina deve essere un numero intero (oppure lascialo vuoto).");
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
 
@@ -101,7 +111,7 @@ export default function AdminPlayersPage() {
           team_id: form.team_id,
           first_name: form.first_name.trim(),
           last_name: form.last_name.trim(),
-          cap_number: Number(form.cap_number),
+          cap_number: capNumber,
           position: form.position || null,
           ...(photo_url !== undefined ? { photo_url } : {}),
         })
@@ -112,7 +122,7 @@ export default function AdminPlayersPage() {
         team_id: form.team_id,
         first_name: form.first_name.trim(),
         last_name: form.last_name.trim(),
-        cap_number: Number(form.cap_number),
+        cap_number: capNumber,
         position: form.position || null,
         photo_url: photo_url ?? null,
         goals_count: 0,
@@ -185,7 +195,7 @@ export default function AdminPlayersPage() {
             type="number"
             value={form.cap_number}
             onChange={(e) => setForm({ ...form, cap_number: e.target.value })}
-            placeholder="N. calottina"
+            placeholder="N. calottina (opzionale)"
             className="w-1/2 rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary"
           />
           <select
@@ -220,7 +230,7 @@ export default function AdminPlayersPage() {
               <Image src={p.photo_url} alt={p.first_name} width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
             ) : (
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-raised text-xs text-muted">
-                {p.cap_number}
+                {capLabel(p.cap_number)}
               </div>
             )}
             <div className="min-w-0 flex-1">

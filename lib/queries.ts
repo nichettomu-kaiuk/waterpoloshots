@@ -196,7 +196,7 @@ export async function getTeamWithRoster(
       .maybeSingle();
     // A team from another tournament is simply "not found" here.
     if (!team) return { team: null, players: [] };
-    const { data: players } = await supabase.from("players").select("*").eq("team_id", teamId).order("cap_number");
+    const { data: players } = await supabase.from("players").select("*").eq("team_id", teamId).order("cap_number").order("last_name");
     const counts = await fetchGoalCounts(supabase);
     return { team: team ?? null, players: withGoalCounts(players ?? [], counts) };
   } catch {

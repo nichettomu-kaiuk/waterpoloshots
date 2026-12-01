@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Trash2, Pencil, Upload, X, Move, Save } from "lucide-r
 import { createClient } from "@/lib/supabase/client";
 import { fetchGoalCounts, withGoalCounts } from "@/lib/goals";
 import { uploadToBranding } from "@/lib/upload";
+import { capLabel } from "@/lib/players";
 import AdminError from "@/components/AdminError";
 import { useAdminTournament } from "@/components/admin/AdminTournament";
 import type { Player, PlayerRole, Team, Venue } from "@/lib/supabase/types";
@@ -54,7 +55,8 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
       .from("players")
       .select("*")
       .eq("team_id", teamId)
-      .order("cap_number");
+      .order("cap_number")
+      .order("last_name");
     if (playersError) setError(`Impossibile caricare i giocatori: ${playersError.message}`);
     // Season goals are derived from the goal ledger (see lib/goals.ts).
     const counts = await fetchGoalCounts(supabase);
@@ -156,7 +158,7 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
     setPForm({
       first_name: p.first_name,
       last_name: p.last_name,
-      cap_number: String(p.cap_number),
+      cap_number: p.cap_number === null ? "" : String(p.cap_number),
       position: (p.position ?? "") as PlayerRole | "",
     });
     setPhotoFile(null);
@@ -174,19 +176,18 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
     e.preventDefault();
     if (!team) return;
     setError(null);
-    if (!pForm.first_name.trim() || !pForm.last_name.trim() || pForm.cap_number === "") {
-      setError("Nome, cognome e numero di calottina sono obbligatori.");
+    if (!pForm.first_name.trim() || !pForm.last_name.trim()) {
+      setError("Nome e cognome sono obbligatori.");
       return;
     }
-    const capNumber = Number(pForm.cap_number);
-    if (!Number.isInteger(capNumber) || capNumber < 0) {
-      setError("Il numero di calottina deve essere un numero intero.");
-      return;
-    }
-    const clash = players.find((p) => p.cap_number === capNumber && p.id !== editingPlayerId);
-    if (clash) {
-      setError(`Il numero ${capNumber} è già assegnato a ${clash.first_name} ${clash.last_name}.`);
-      return;
+    // The cap number is optional, and several players may share the same one.
+    let capNumber: number | null = null;
+    if (pForm.cap_number.trim() !== "") {
+      capNumber = Number(pForm.cap_number);
+      if (!Number.isInteger(capNumber) || capNumber < 0) {
+        setError("Il numero di calottina deve essere un numero intero (oppure lascialo vuoto).");
+        return;
+      }
     }
     setPlayerSaving(true);
 
@@ -401,7 +402,7 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
                 min={0}
                 value={pForm.cap_number}
                 onChange={(e) => setPForm({ ...pForm, cap_number: e.target.value })}
-                placeholder="N. calottina"
+                placeholder="N. calottina (opzionale)"
                 className={`${inputClass} w-1/2`}
               />
               <select
@@ -453,7 +454,7 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
                     <Image src={p.photo_url} alt={p.first_name} width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
                   ) : (
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-xs text-muted">
-                      {p.cap_number}
+                      {capLabel(p.cap_number)}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
@@ -461,7 +462,8 @@ export default function AdminTeamPage({ params }: { params: { id: string } }) {
                       {p.first_name} {p.last_name}
                     </p>
                     <p className="truncate text-[11px] text-muted">
-                      N. {p.cap_number} · {p.position ?? "ruolo non specificato"} · {p.goals_count} gol
+                      {p.cap_number !== null ? `N. ${p.cap_number} · ` : ""}
+                      {p.position ?? "ruolo non specificato"} · {p.goals_count} gol
                     </p>
                   </div>
                   <button

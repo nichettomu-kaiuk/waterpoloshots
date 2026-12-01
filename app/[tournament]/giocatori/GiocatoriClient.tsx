@@ -1,5 +1,6 @@
 "use client";
 
+import { compareByCap } from "@/lib/players";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,7 +28,7 @@ export default function GiocatoriClient({ players, slug }: { players: PlayerWith
     return [...filtered].sort((a, b) => {
       const teamCompare = (a.team?.name ?? "").localeCompare(b.team?.name ?? "");
       if (teamCompare !== 0) return teamCompare;
-      return a.cap_number - b.cap_number;
+      return compareByCap(a, b);
     });
   }, [filtered]);
 
@@ -65,12 +66,12 @@ export default function GiocatoriClient({ players, slug }: { players: PlayerWith
                 </span>
               ) : (
                 <span className="cap-badge relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-raised font-display text-xs text-muted">
-                  {p.cap_number}
+                  {p.cap_number ?? `${p.first_name[0] ?? ""}${p.last_name[0] ?? ""}`.toUpperCase()}
                 </span>
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{p.first_name} {p.last_name}</p>
-                <p className="truncate text-[11px] text-muted">N. {p.cap_number}</p>
+                {p.cap_number !== null && <p className="truncate text-[11px] text-muted">N. {p.cap_number}</p>}
                 <p className="truncate text-[11px] text-muted">{p.team?.name ?? "Senza squadra"}</p>
               </div>
               <span className="shrink-0 font-display font-bold text-gold">{p.goals_count}</span>

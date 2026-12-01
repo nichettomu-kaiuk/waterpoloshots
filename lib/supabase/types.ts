@@ -27,7 +27,7 @@ export interface Player {
   team_id: string;
   first_name: string;
   last_name: string;
-  cap_number: number;
+  cap_number: number | null; // optional, and not unique within a team
   photo_url: string | null;
   position: PlayerRole | null;
   goals_count: number;

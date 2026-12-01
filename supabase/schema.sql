@@ -29,7 +29,7 @@ create table players (
   team_id uuid not null references teams(id) on delete cascade,
   first_name text not null,
   last_name text not null,
-  cap_number int not null,
+  cap_number int,
   photo_url text,
   position text check (position in ('portiere','difensore','centrovasca','centroboa','attaccante','universale')),
   goals_count int not null default 0
@@ -291,3 +291,9 @@ grant select on player_goal_totals to anon, authenticated;
 
 create index if not exists match_goals_player_id_idx on match_goals(player_id);
 create index if not exists matches_tournament_status_date_idx on matches(tournament_id, status, date_time);
+
+-- ══ CAP NUMBER OPTIONAL ════════════════════════════════════════════════════
+-- A player may have no cap number (yet) and a team may have several players
+-- with the same number. Without this, saving a player with an empty number
+-- fails. Safe to re-run.
+alter table players alter column cap_number drop not null;

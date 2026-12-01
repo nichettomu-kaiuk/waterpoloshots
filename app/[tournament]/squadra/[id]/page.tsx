@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTeamWithRoster, getTournamentBySlug, getLiveMatches } from "@/lib/queries";
 import Hero from "@/components/Hero";
+import { capLabel, compareByCap } from "@/lib/players";
 import ShareButton from "@/components/ShareButton";
 
 export default async function SquadraPage({ params }: { params: { tournament: string; id: string } }) {
@@ -13,7 +14,7 @@ export default async function SquadraPage({ params }: { params: { tournament: st
   getLiveMatches(tournament.id);
   const slug = tournament.slug;
   const { team, players: roster } = await getTeamWithRoster(tournament.id, params.id);
-  const players = [...roster].sort((a, b) => a.cap_number - b.cap_number);
+  const players = [...roster].sort(compareByCap);
 
   if (!team) {
     return (
@@ -72,7 +73,7 @@ export default async function SquadraPage({ params }: { params: { tournament: st
               className="site-card grid grid-cols-[2rem_2.75rem_1fr_2rem] items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5"
             >
               <span className="w-8 text-center font-display text-xl font-bold text-gold">
-                {p.cap_number}
+                {capLabel(p.cap_number)}
               </span>
               {p.photo_url ? (
                 <span className="cap-badge relative inline-block h-11 w-11 shrink-0">
