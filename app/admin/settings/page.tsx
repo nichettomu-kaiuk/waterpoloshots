@@ -8,6 +8,12 @@ import { createClient } from "@/lib/supabase/client";
 import { brandingPath } from "@/lib/upload";
 import { optimizeImage, MAX_DIMENSION } from "@/lib/image";
 import { isReservedSlug, tournamentSlug } from "@/lib/slug";
+import {
+  ACTIVE_ROUND_DEFAULT_SIZE,
+  ACTIVE_ROUND_MAX_SIZE,
+  ACTIVE_ROUND_MIN_SIZE,
+  activeRoundStyle,
+} from "@/lib/active-round-style";
 import AdminError from "@/components/AdminError";
 import { useAdminTournament } from "@/components/admin/AdminTournament";
 import type { AppTheme, Settings } from "@/lib/supabase/types";
@@ -228,6 +234,112 @@ export default function AdminSettingsPage() {
               onChange={(e) => setForm({ ...form, active_round: e.target.value })}
               className="w-full rounded-xl border border-line bg-surface-raised px-3 py-2 text-sm outline-none focus:border-primary"
             />
+
+            {/* Look of the "Giornata attiva" line shown at the top of every public page */}
+            <div className="space-y-3 rounded-xl border border-line bg-surface-raised p-3" data-active-round-style>
+              <p className="text-[11px] uppercase tracking-widest text-muted">Stile del testo</p>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs text-muted">
+                  <label htmlFor="active-round-size">Dimensione</label>
+                  <span data-active-round-size-value>
+                    {form.active_round_size ?? ACTIVE_ROUND_DEFAULT_SIZE} px
+                    {form.active_round_size == null && " (predefinita)"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-muted">A</span>
+                  <input
+                    id="active-round-size"
+                    type="range"
+                    min={ACTIVE_ROUND_MIN_SIZE}
+                    max={ACTIVE_ROUND_MAX_SIZE}
+                    step={1}
+                    value={form.active_round_size ?? ACTIVE_ROUND_DEFAULT_SIZE}
+                    onChange={(e) => setForm({ ...form, active_round_size: Number(e.target.value) })}
+                    className="w-full"
+                  />
+                  <span className="text-base text-muted">A</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1 text-xs text-muted">Spessore</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { value: "normal", label: "Normale", weight: 400 },
+                      { value: "bold", label: "Grassetto", weight: 700 },
+                    ] as const
+                  ).map((o) => {
+                    const active = (form.active_round_weight ?? "normal") === o.value;
+                    return (
+                      <button
+                        key={o.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setForm({ ...form, active_round_weight: o.value })}
+                        style={{ fontWeight: o.weight }}
+                        className={`rounded-xl border px-3 py-2 text-sm transition ${
+                          active ? "border-primary bg-primary/15 text-white" : "border-line text-muted"
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1 text-xs text-muted">Colore del testo</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label="Colore del testo della giornata attiva"
+                    value={form.active_round_color ?? form.secondary_color ?? "#d4af37"}
+                    onChange={(e) => setForm({ ...form, active_round_color: e.target.value })}
+                    className="h-9 w-14 cursor-pointer rounded-lg border border-line bg-transparent p-0.5"
+                  />
+                  <span className="text-xs text-muted">
+                    {form.active_round_color ?? "predefinito (colore secondario)"}
+                  </span>
+                  {form.active_round_color && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, active_round_color: null })}
+                      className="ml-auto text-xs text-gold"
+                    >
+                      Usa il predefinito
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Live preview, on the same kind of background as the public hero */}
+              <div
+                data-active-round-preview
+                className="rounded-lg px-4 py-3"
+                style={{ background: form.theme.endsWith("-light") ? "#f5f5f5" : "#0a0a0a" }}
+              >
+                <p
+                  className="text-xs uppercase tracking-[0.2em]"
+                  style={{ color: form.secondary_color ?? "#d4af37", ...activeRoundStyle(form) }}
+                >
+                  {form.active_round || "Girone di andata"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({ ...form, active_round_size: null, active_round_weight: null, active_round_color: null })
+                }
+                className="text-xs text-gold"
+              >
+                Ripristina lo stile predefinito
+              </button>
+            </div>
           </div>
 
           <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">

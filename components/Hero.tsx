@@ -4,6 +4,7 @@ import { Facebook, Youtube } from "lucide-react";
 import ReactDOM from "react-dom";
 import { getLiveMatches } from "@/lib/queries";
 import { optimizedImageUrl } from "@/lib/image-url";
+import { activeRoundStyle } from "@/lib/active-round-style";
 import type { Match, Settings } from "@/lib/supabase/types";
 import LiveBadge from "./LiveBadge";
 
@@ -52,7 +53,7 @@ export default async function Hero({
         </>
       )}
       <div className="relative">
-        <p className="hero-eyebrow text-xs uppercase tracking-[0.2em] text-gold">
+        <p className="hero-eyebrow text-xs uppercase tracking-[0.2em] text-gold" style={activeRoundStyle(settings)}>
           {settings?.active_round ?? "Girone di andata"}
         </p>
 

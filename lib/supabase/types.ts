@@ -90,6 +90,10 @@ export interface Settings {
   primary_color: string | null;
   secondary_color: string | null;
   active_round: string | null;
+  // Look of the "Giornata attiva" line; null/absent = default (12 px, normal, gold).
+  active_round_size?: number | null; // font size in px
+  active_round_weight?: "normal" | "bold" | null;
+  active_round_color?: string | null; // #rrggbb
   info_text: string | null;
   info_image_url: string | null;
   info_email: string | null;

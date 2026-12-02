@@ -297,3 +297,22 @@ create index if not exists matches_tournament_status_date_idx on matches(tournam
 -- with the same number. Without this, saving a player with an empty number
 -- fails. Safe to re-run.
 alter table players alter column cap_number drop not null;
+
+-- ══ ACTIVE ROUND TEXT STYLE (Admin → Impostazioni → "Giornata attiva") ═════
+-- Size, weight and colour of the "Giornata attiva" line shown on top of every
+-- public page. NULL = keep the default look (12 px, normal, gold).
+-- Optional: until this block runs the site works as before, and only
+-- changing the style in the Admin is rejected. Safe to re-run.
+alter table settings add column if not exists active_round_size int;
+alter table settings add column if not exists active_round_weight text;
+alter table settings add column if not exists active_round_color text;
+
+alter table settings drop constraint if exists settings_active_round_size_check;
+alter table settings add constraint settings_active_round_size_check
+  check (active_round_size is null or active_round_size between 8 and 64);
+alter table settings drop constraint if exists settings_active_round_weight_check;
+alter table settings add constraint settings_active_round_weight_check
+  check (active_round_weight is null or active_round_weight in ('normal', 'bold'));
+alter table settings drop constraint if exists settings_active_round_color_check;
+alter table settings add constraint settings_active_round_color_check
+  check (active_round_color is null or active_round_color ~ '^#[0-9a-fA-F]{6}$');
