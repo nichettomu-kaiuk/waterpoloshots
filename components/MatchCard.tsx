@@ -89,10 +89,24 @@ export default function MatchCard({
 
   return (
     <>
-      <button
+      {/* A <div role="button">, NOT a <button>: the card contains the
+          "Condividi" <button>, and a button inside a button is invalid HTML.
+          Browsers repair it on their own, so the DOM stops matching what the
+          server sent: React then throws away the server HTML and re-renders,
+          which showed up as a duplicated, unstyled copy of the sections. */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => setOpen(true)}
+        onKeyDown={(e) => {
+          // Only when the card itself has focus (not the Condividi button inside it).
+          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
         className={clsx(
-          "w-full text-left transition active:scale-[0.99]",
+          "w-full cursor-pointer text-left transition active:scale-[0.99]",
           bare
             ? "match-card-bare p-4"
             : "match-card animate-rise rounded-2xl border border-line bg-surface p-4",
@@ -186,7 +200,7 @@ export default function MatchCard({
             {match.venue.name}
           </div>
         )}
-      </button>
+      </div>
 
       {open && <MatchDetailModal match={match} onClose={() => setOpen(false)} />}
     </>
