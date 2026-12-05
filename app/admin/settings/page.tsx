@@ -355,6 +355,8 @@ export default function AdminSettingsPage() {
                   { value: "lane-light", label: "Corsia Chiara", hint: "Stesse forme, sfondo bianco", dark: false },
                   { value: "regulation", label: "Regolamento", hint: "Card piatte, badge a cuffia", dark: true },
                   { value: "regulation-light", label: "Regolamento Chiaro", hint: "Stesse forme, sfondo bianco", dark: false },
+                  { value: "broadsheet", label: "Broadsheet", hint: "Giornale: serif, nessun box, filetti di testata", dark: true },
+                  { value: "broadsheet-light", label: "Broadsheet Chiaro", hint: "Carta bianca, inchiostro nero, stile quotidiano", dark: false },
                 ] as const
               ).map((opt) => (
                 <button

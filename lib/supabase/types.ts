@@ -73,9 +73,11 @@ export type AppTheme =
   | "classic"
   | "lane"
   | "regulation"
+  | "broadsheet"
   | "classic-light"
   | "lane-light"
-  | "regulation-light";
+  | "regulation-light"
+  | "broadsheet-light";
 
 // One row = one tournament (see the multi-tournament block in schema.sql).
 export interface Settings {

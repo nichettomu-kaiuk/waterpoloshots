@@ -1,0 +1,172 @@
+
+/* ────────────────────────────────────────────────────────────────────────
+   Theme: "Broadsheet" (broadsheet) — direzione 1 dei mockup, "impaginato
+   tipografico". Serif Source Serif 4 per titoli e testo, nessun box:
+   la gerarchia viene dalla scala dei corpi e dallo spazio bianco. Le righe
+   stampate sono "mobili" di prima pagina: filetto doppio in testata e sopra
+   la navigazione, filetti sottili tra le righe di elenchi. Il punteggio live
+   è stampato in quadricromia fuori registro.
+
+   Tutte le regole sono sotto `.theme-broadsheet` (classe su <html>) e usano
+   gli stessi class hook degli altri temi. Il file è importato da
+   components/RootHtml.tsx.
+   Coppia colori consigliata (Admin → Impostazioni → Colori brand):
+   Primario #0088b0 (ciano, interattivo) / Oro #d6006c (magenta, live).
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* Specificità alzata (html.) per battere la variabile di next/font. */
+html.theme-broadsheet {
+  --font-display: var(--font-broadsheet);
+  --font-body: var(--font-broadsheet);
+}
+.theme-broadsheet body {
+  font-family: var(--font-broadsheet), Georgia, serif;
+}
+
+.theme-broadsheet h1,
+.theme-broadsheet h2,
+.theme-broadsheet h3,
+.theme-broadsheet .match-score,
+.theme-broadsheet .player-cap-number,
+.theme-broadsheet .rank-box {
+  font-family: var(--font-broadsheet), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Testata: carta, titolo serif, filetto doppio sotto. */
+.theme-broadsheet .app-hero {
+  background: transparent !important;
+  background-image: none !important;
+  clip-path: none !important;
+  border-bottom: 3px double var(--color-fg);
+  padding-top: 20px;
+  padding-bottom: 14px;
+}
+.theme-broadsheet .app-hero h1 {
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  line-height: 1.05;
+}
+.theme-broadsheet .hero-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+/* Elenchi: le card diventano righe, separate da un filetto sottile. */
+.theme-broadsheet .match-card,
+.theme-broadsheet .news-card,
+.theme-broadsheet .grouped-card,
+.theme-broadsheet .site-card,
+.theme-broadsheet .player-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  padding-left: 0;
+  padding-right: 0;
+}
+.theme-broadsheet .match-card.is-live {
+  border-bottom: 2px solid var(--color-gold) !important;
+}
+
+/* Punteggio live: cifre in inchiostro, stampate in quadricromia fuori
+   registro (magenta e ciano sfalsati di un paio di pixel). */
+.theme-broadsheet .match-score.text-primary {
+  color: var(--color-fg) !important;
+  background: none;
+  padding: 0;
+  text-shadow:
+    2px 1px 0 color-mix(in srgb, var(--color-gold) 85%, transparent),
+    -2px -1px 0 color-mix(in srgb, var(--color-primary) 85%, transparent);
+}
+
+.theme-broadsheet .player-cap-number {
+  font-style: italic;
+  color: var(--color-primary);
+}
+.theme-broadsheet .cap-badge,
+.theme-broadsheet .cap-badge img,
+.theme-broadsheet .corner-icon {
+  border-radius: 0 !important;
+  border-width: 1px !important;
+  border-color: var(--color-line) !important;
+}
+
+/* Classifica: la posizione è un numero semplice, senza quadratino. */
+.theme-broadsheet .rank-box span {
+  display: inline-block;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  color: var(--color-fg);
+  opacity: 0.6;
+}
+.theme-broadsheet .podium-pedestal {
+  background: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--color-fg) !important;
+  border-radius: 0 !important;
+}
+.theme-broadsheet .detail-hero-image {
+  border-radius: 0 !important;
+  filter: grayscale(1) contrast(1.05);
+}
+
+/* Navigazione: solo testo in maiuscoletto spaziato, filetto doppio sopra,
+   voce attiva in ciano — come la barra del mockup mobile. */
+.theme-broadsheet .bottom-nav {
+  border-radius: 0;
+  border-top: 3px double var(--color-fg);
+  background: var(--color-ink);
+  box-shadow: none;
+}
+.theme-broadsheet .bottom-nav-icon {
+  display: none;
+}
+.theme-broadsheet .bottom-nav-item {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.theme-broadsheet .bottom-nav-item.is-active {
+  background: none;
+  border-radius: 0;
+}
+.theme-broadsheet .bottom-nav-item.is-active span {
+  color: var(--color-primary) !important;
+}
+
+/* Separatore di sezione: filetto spesso + sottile. */
+.theme-broadsheet .lane-rope {
+  height: 5px;
+  margin: 28px 0;
+  background: none;
+  border-top: 3px solid var(--color-fg);
+  border-bottom: 1px solid var(--color-fg);
+}
+
+.theme-broadsheet :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Variante chiara = carta del design system (#f3f2f2) e inchiostro (#201e1d). */
+.theme-broadsheet.theme-light {
+  --color-ink: #f3f2f2;
+  --color-surface: #eae9e9;
+  --color-surface-raised: #e1dfdf;
+  --color-fg: #201e1d;
+  --color-line: color-mix(in srgb, #201e1d 16%, transparent);
+  --color-muted: #6b6866;
+}
